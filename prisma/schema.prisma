@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Store {
+  id            String          @id @default(uuid())
+  name          String
+  createdAt     DateTime        @default(now())
+  users         User[]
+  products      Product[]
+  sales         Sale[]
+  cashRegisters CashRegister[]
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      String   @default("OWNER")
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id])
+  createdAt DateTime @default(now())
+  sales     Sale[]
+}
+
+model Product {
+  id        String    @id @default(uuid())
+  name      String
+  sku       String?
+  price     Float
+  type      String    // UNIT | WEIGHT
+  unit      String    @default("pz")
+  stock     Float     @default(0)
+  category  String    @default("GENERAL")
+  storeId   String
+  store     Store     @relation(fields: [storeId], references: [id])
+  createdAt DateTime  @default(now())
+  items     SaleItem[]
+}
+
+model Sale {
+  id            String     @id @default(uuid())
+  total         Float
+  paymentMethod String     @default("CASH")
+  amountPaid    Float
+  change        Float
+  storeId       String
+  store         Store      @relation(fields: [storeId], references: [id])
+  userId        String
+  user          User       @relation(fields: [userId], references: [id])
+  items         SaleItem[]
+  createdAt     DateTime   @default(now())
+}
+
+model SaleItem {
+  id            String  @id @default(uuid())
+  saleId        String
+  sale          Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product @relation(fields: [productId], references: [id])
+  quantity      Float
+  priceAtSale   Float
+  subtotal      Float
+}
+
+model CashRegister {
+  id              String    @id @default(uuid())
+  date            String
+  initialAmount   Float
+  totalSales      Float     @default(0)
+  totalCashSales  Float     @default(0)
+  totalCardSales  Float     @default(0)
+  expectedAmount  Float     @default(0)
+  actualAmount    Float?
+  difference      Float?
+  closedAt        DateTime?
+  storeId         String
+  store           Store     @relation(fields: [storeId], references: [id])
+  createdAt       DateTime  @default(now())
+}
